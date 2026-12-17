@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>为什么连续保存三次，读者只需要刷新一次？</title>
+<meta name="description" content="用一条时间轴解释原子替换与 60 毫秒防抖如何配合，让读者看到完整的最终版本。">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#182f44;--muted:#506577;--accent:#006c61;--paper:#eff7f5;--rule:#cedbdc;--warn:#95420c}
+@media(prefers-color-scheme:dark){:root{--bg:#111c25;--ink:#e3edf5;--muted:#adc1d1;--accent:#74dfc6;--paper:#193139;--rule:#3b535e;--warn:#ffbd85}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:810px;margin:auto;padding:clamp(36px,7vw,80px) 20px}
+h1,h2{line-height:1.35;text-wrap:balance}h1{font-size:clamp(29px,4.8vw,40px);margin:14px 0 22px}
+h2{margin:44px 0 16px;font-size:24px;border-top:1px solid var(--rule);padding-top:28px}
+p{margin:0 0 1em}header p{font-size:1.12em}small,a,strong{color:var(--accent)}a{text-underline-offset:4px}
+small{font-weight:650;letter-spacing:.06em}figcaption,footer{color:var(--muted);font-size:15px}
+figure{margin:26px 0}figcaption{margin-top:10px}.scroll,pre{overflow:auto}svg{width:100%;min-width:590px;display:block;background:var(--paper);border-radius:10px}
+text{fill:var(--ink);font-size:18px}code,pre{background:var(--paper);font: .92em/1.6 monospace}pre{padding:18px}
+table{width:100%;border-collapse:collapse}td,th{padding:12px;text-align:left;border-bottom:1px solid var(--rule)}th{background:var(--paper)}.num{text-align:right;font-variant-numeric:tabular-nums}
+aside{border-left:3px solid var(--warn);padding-left:16px;margin:24px 0}footer{margin-top:44px;border-top:1px solid var(--rule);padding-top:16px}
+@media print{:root{color-scheme:light;--bg:white;--ink:#182f44;--muted:#506577;--accent:#006c61;--paper:#eff7f5;--rule:#cedbdc;--warn:#95420c}main{padding:0}body{font-size:11pt}svg{min-width:0}figure,tr,pre{break-inside:avoid}h2{break-after:avoid}pre{white-space:pre-wrap}}
+</style></head>
+<body><main>
+<header><small>文档库设计　/　更新机制</small>
+<h1>为什么连续保存三次，读者只需要刷新一次？</h1>
+<p>假设一篇报告在 41 毫秒内连续保存三次。每次保存后等 60 毫秒，如果没有更新的版本，就只通知浏览器读取最后一版。</p></header>
+<figure><div class="scroll" tabindex="0">
+<svg viewBox="0 0 700 174" role="img" aria-labelledby="t d">
+<title id="t">同一篇报告的三次提交合并为一次通知</title>
+<desc id="d">第零、十八、四十一毫秒分别保存，最后一次保存后安静六十毫秒，第一百零一毫秒触发处理。</desc>
+<path d="M54 86 H640" stroke="var(--muted)" stroke-width="2"/>
+<path d="M292 86 H640" stroke="var(--accent)" stroke-width="5"/>
+<g fill="var(--ink)"><circle cx="54" cy="86" r="7"/><circle cx="158" cy="86" r="7"/><circle cx="292" cy="86" r="7"/></g>
+<path d="M640 75l11 11-11 11-11-11z" fill="var(--accent)"/>
+<g text-anchor="middle"><text x="54" y="52">保存 1</text><text x="158" y="52">保存 2</text><text x="292" y="52">保存 3</text><text x="466" y="66" style="fill:var(--accent)">等待 60 ms</text><text x="640" y="52">处理</text>
+<text x="54" y="127">0 ms</text><text x="158" y="127">18 ms</text><text x="292" y="127">41 ms</text><text x="640" y="127">101 ms</text></g>
+</svg></div><figcaption>图 1　圆点表示保存完成，菱形表示开始处理最终版本。时间轴为规则推演，未计入网络和浏览器渲染时间。</figcaption></figure>
+<h2 id="publish">先保证每一次保存都是完整的</h2>
+<p>Agent 先把报告写入同目录的临时文件。写完并关闭后，再用它原子替换正式文件。读者在替换前打开的是上一版，替换后打开的是新版本。</p>
+<h2 id="merge">只合并同一篇报告的修改</h2>
+<p>服务按文档路径分别计时。第 18 毫秒的保存把处理时间从第 60 毫秒推迟到第 78 毫秒。第 41 毫秒再次保存，处理时间移到第 101 毫秒。</p>
+<aside>另一篇报告即使同时保存，也应独立处理。否则，某个 Agent 连续写作时，其他文档的更新也会被推迟。</aside>
+<footer>示例报告 · 文中的 60 毫秒是建议配置值，实际延迟需在部署环境中测量。</footer>
+</main></body></html>

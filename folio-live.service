@@ -1,0 +1,13 @@
+[Unit]
+Description=Folio Live HTML reading room
+After=network.target
+
+[Service]
+ExecStart=%h/.local/bin/folio-live -root %h/html-docs -listen 127.0.0.1:8080
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target
