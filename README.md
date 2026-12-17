@@ -76,3 +76,15 @@ python3 skills/html-report/scripts/publish.py skills/html-report/assets/example.
 - 入口变化后解析正文并通过 SSE 发送变更。首页重新拉取匹配列表，阅读页只重载对应文章。优先恢复原章节偏移，缺少锚点时使用滚动高度。独立打开的原始页面不主动刷新。
 - 启动全量扫描。索引驻内存，查询使用大小写不敏感的多词子串匹配，成本随正文总量增长。推荐本地文件系统。网络盘、事件队列溢出或目录被整体替换时可能漏掉事件，重启服务重新扫描。技能中的事件约定还包含后续设计目标。
 - 开发验证用 go test -race ./...。Linux 为主要部署平台，其他平台采用通用文件监听事件。
+
+### 性能报告模板
+
+使用 [html-report 技能包](skills/html-report/SKILL.md) 的 [实验数据格式](skills/html-report/references/performance.md) 可以从同一份输入生成可离线阅读的版本对比和优化记录。脚本仅依赖 Python 3 标准库。以下示例使用虚构数据。
+
+```sh
+skill=skills/html-report
+python3 "$skill/scripts/performance.py" "$skill/assets/experiment.json" compare compare.html
+python3 "$skill/scripts/performance.py" "$skill/assets/experiment.json" log log.html
+```
+
+要新增报告类型，参阅[领域模板扩展方法](skills/html-report/references/profiles.md)。
