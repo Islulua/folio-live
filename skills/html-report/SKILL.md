@@ -1,6 +1,6 @@
 ---
 name: html-report
-description: 为人类读者生成或更新可离线浏览的 HTML 技术报告、分析文章、技术 Wiki、Kernel 多版本性能对比、优化过程记录、实验对比和带图讲解。适用于用户指定 HTML 报告、Agent 文档库或博客式技术文档时，支持按项目归档和原子发布。普通网页开发、只要求 Markdown 或仅讨论技术问题时无需触发。
+description: 管理 Folio 文档库 HTML/Markdown 元数据和本地 Git 提交，为人类读者生成或更新可离线浏览的 HTML 技术报告、分析文章、技术 Wiki、Kernel 多版本性能对比、优化过程记录、实验对比和带图讲解。适用于用户指定 HTML 报告、Agent 文档库或博客式技术文档时，支持按项目归档和原子发布。普通网页开发、只要求 Markdown 或仅讨论技术问题时无需触发。
 ---
 
 # HTML 技术报告
@@ -30,6 +30,8 @@ description: 为人类读者生成或更新可离线浏览的 HTML 技术报告�
 - **离线阅读**　UTF-8、正确的 lang、viewport、唯一 title 与 h1、摘要 meta description、稳定章节 id。按需补充 keywords。默认无外部字体、CDN、跟踪或远程脚本。转义日志、代码和不可信输入。正文和主要图示在禁用 JS 时仍可读。
 
 ## 归档和更新
+
+生成入库文章时遵循[元数据约定](references/metadata.md)。用户要 Markdown 时保留 Markdown 源文，优先用 GFM 和相对资源，跳过 HTML 模板。发布前读取[本地 Git 规则](references/git.md)，在显式开启自动提交的独立文档库使用发布脚本并提供 --message 摘要。禁止自动推送。
 
 1. 用户指定目录优先。文档库模式默认根目录为环境变量 HTML_DOCS_ROOT 或 ~/html-docs。项目名和文档名用稳定的英文小写短横线标识，如 demo/live-preview/index.html。分类取项目目录，标题和摘要取 HTML 元数据，更新时间取文件修改时间。同一主题沿用原路径。重复实验需独立留档时才加日期。跨 Agent 更新先读现有内容，避免覆盖他人的工作。
 2. 默认交付单文件。大型图片等放在同级 assets/，文件名含内容哈希，使用相对链接。先写完新资源，再提交引用它们的 HTML，保留旧资源给已打开页面。不要把原始日志、私钥、草稿或其他项目文件放入服务目录。

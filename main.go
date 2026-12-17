@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	_ "embed"
 	"encoding/json"
@@ -13,7 +14,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -29,13 +29,20 @@ var home []byte
 var live []byte
 
 type article struct {
+	meta
+	Library              string
 	Path, Title, Summary string
 	Modified             int64
 	text                 string
 	sum                  [32]byte
 }
 type library struct {
-	root *os.Root
+	base, prefix string
+	initializing bool
+	hub          *library
+	roots        mounts
+	archive      *archive
+	root         *os.Root
 	sync.RWMutex
 	pages     map[string]*article
 	listeners map[chan string]bool
@@ -71,7 +78,7 @@ func parse(name string, f io.Reader, mod time.Time) *article {
 			break
 		}
 		switch t {
-		case html.StartTagToken:
+		case html.StartTagToken, html.SelfClosingTagToken:
 			b, more := z.TagName()
 			tag = string(b)
 			if tag == "meta" {
@@ -85,6 +92,9 @@ func parse(name string, f io.Reader, mod time.Time) *article {
 					case "content":
 						value = string(v)
 					}
+				}
+				if strings.HasPrefix(key, "folio:") || key == "keywords" {
+					a.field(key, value)
 				}
 				if strings.EqualFold(key, "description") {
 					a.Summary = value
@@ -120,6 +130,10 @@ func (l *library) refresh(name string) {
 		return
 	}
 	var next *article
+	var snap snapshot
+	if !l.safe(name) {
+		return
+	}
 	f, e := l.root.Open(name)
 	if e == nil {
 		defer f.Close()
@@ -127,22 +141,40 @@ func (l *library) refresh(name string) {
 		if e != nil || !info.Mode().IsRegular() {
 			return
 		}
+		var source io.Reader = f
+		if l.archive != nil && info.Size() <= 2<<20 {
+			b, err := io.ReadAll(io.LimitReader(f, (2<<20)+1))
+			if err != nil || len(b) > 2<<20 {
+				return
+			}
+			snap = snapshot{name, b, info.ModTime().UnixMilli()}
+			source = bytes.NewReader(b)
+		}
 		if markdown(name) {
-			data, err := io.ReadAll(f)
+			data, err := io.ReadAll(source)
 			if err != nil {
 				return
 			}
-			next = describe(name, data, info.ModTime())
+			next = describeMD(name, data, info.ModTime())
 		} else {
-			next = parse(name, f, info.ModTime())
+			next = parse(name, source, info.ModTime())
 		}
 	} else if !os.IsNotExist(e) {
 		return
 	}
+	public := name
+	if l.prefix != "" {
+		public = l.prefix + "/" + name
+	}
+	if next != nil {
+		next.Path = public
+		next.Library = l.prefix
+		next.text += " " + strings.ToLower(strings.Join([]string{l.prefix, next.Title, next.Summary, next.Project, next.Agent, next.Status, next.Category, next.Type, next.Topic, strings.Join(next.Tags, " ")}, " "))
+	}
 	l.Lock()
-	defer l.Unlock()
 	prev := l.pages[name]
 	if next == nil && prev == nil || next != nil && prev != nil && next.sum == prev.sum {
+		l.Unlock()
 		return
 	}
 	if next == nil {
@@ -150,9 +182,30 @@ func (l *library) refresh(name string) {
 	} else {
 		l.pages[name] = next
 	}
-	for c := range l.listeners {
+	l.Unlock()
+	if snap.path != "" {
 		select {
-		case c <- name:
+		case l.archive.queue <- snap:
+		default:
+			if l.initializing {
+				l.archive.queue <- snap
+			} else {
+				log.Printf("Snapshot queue full, skipped %s", name)
+			}
+		}
+	}
+	l.send(public)
+}
+func (l *library) send(public string) {
+	target := l.hub
+	if target == nil {
+		target = l
+	}
+	target.Lock()
+	defer target.Unlock()
+	for c := range target.listeners {
+		select {
+		case c <- public:
 		default:
 			select {
 			case <-c:
@@ -194,6 +247,7 @@ func (l *library) subtree(prefix string) {
 }
 
 func (l *library) watch(base string, events chan notify.EventInfo, delay time.Duration) {
+	var lastWrite time.Time
 	due := map[string]time.Time{}
 	limit := map[string]time.Time{}
 	timer := time.NewTimer(time.Hour)
@@ -202,6 +256,13 @@ func (l *library) watch(base string, events chan notify.EventInfo, delay time.Du
 		case e := <-events:
 			n, err := filepath.Rel(base, e.Path())
 			if err != nil || !allowed(n) {
+				continue
+			}
+			if writing(e) {
+				if report(n) && time.Since(lastWrite) > 100*time.Millisecond {
+					lastWrite = time.Now()
+					l.send("\x00" + path.Join(l.prefix, n))
+				}
 				continue
 			}
 			if !report(n) {
@@ -279,6 +340,10 @@ func (l *library) events(w http.ResponseWriter, r *http.Request) {
 		case <-r.Context().Done():
 			return
 		case n := <-c:
+			if strings.HasPrefix(n, "\x00") {
+				fmt.Fprint(w, "event: writing\n")
+				n = n[1:]
+			}
 			b, _ := json.Marshal(n)
 			fmt.Fprintf(w, "data: %s\n\n", b)
 		case <-ticker.C:
@@ -306,30 +371,31 @@ func (l *library) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "/events":
 		l.events(w, r)
 	case "/search":
-		terms := strings.Fields(strings.ToLower(r.URL.Query().Get("q")))
-		rows := []*article{}
-		l.RLock()
-	outer:
-		for _, a := range l.pages {
-			for _, term := range terms {
-				if !strings.Contains(a.text, term) {
-					continue outer
-				}
-			}
-			rows = append(rows, a)
+		roots := l.roots
+		if roots == nil {
+			roots = mounts{"": l}
 		}
-		l.RUnlock()
-		sort.Slice(rows, func(i, j int) bool {
-			if rows[i].Modified == rows[j].Modified {
-				return rows[i].Path < rows[j].Path
-			}
-			return rows[i].Modified > rows[j].Modified
-		})
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(rows)
+		roots.search(w, r)
+	case "/history":
+		n := r.URL.Query().Get("path")
+		if l.roots != nil {
+			l, n = l.roots.resolve(n)
+		}
+		if l == nil || !report(n) {
+			http.NotFound(w, r)
+			return
+		}
+		l.history(w, r, n)
 	default:
 		n, ok := strings.CutPrefix(r.URL.Path, "/docs/")
 		if !ok || !allowed(n) {
+			http.NotFound(w, r)
+			return
+		}
+		if l.roots != nil {
+			l, n = l.roots.resolve(n)
+		}
+		if l == nil || !allowed(n) || !l.safe(n) {
 			http.NotFound(w, r)
 			return
 		}
@@ -354,9 +420,12 @@ func (l *library) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					http.Error(w, "Unable to read", 500)
 					return
 				}
-				if err = renderMarkdown(w, data); err != nil {
-					log.Print(err)
+				page, err := cachedMD(data)
+				if err != nil {
+					http.Error(w, "Render failed", 500)
+					return
 				}
+				w.Write(page)
 			}
 		} else if report(n) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -374,7 +443,20 @@ func main() {
 	root := flag.String("root", os.Getenv("HTML_DOCS_ROOT"), "document directory")
 	addr := flag.String("listen", "127.0.0.1:8080", "address:port")
 	delay := flag.Duration("debounce", 60*time.Millisecond, "30ms to 100ms")
+	keep := flag.Int("history", 20, "snapshots per document, 0 disables")
+	dirs := map[string]string{}
+	flag.Func("mount", "repeat NAME=PATH for multiple libraries", func(v string) error {
+		key, p, ok := strings.Cut(v, "=")
+		if !ok || !allowed(key) || strings.Contains(key, "/") || p == "" || dirs[key] != "" {
+			return fmt.Errorf("invalid mount %q", v)
+		}
+		dirs[key] = p
+		return nil
+	})
 	flag.Parse()
+	if *keep < 0 {
+		log.Fatal("negative history")
+	}
 	if *delay < 30*time.Millisecond || *delay > 100*time.Millisecond {
 		log.Fatal("invalid debounce")
 	}
@@ -385,26 +467,37 @@ func main() {
 		}
 		*root = filepath.Join(home, "html-docs")
 	}
-	base, e := filepath.EvalSymlinks(*root)
-	if e != nil {
-		log.Fatal(e)
+	if len(dirs) == 0 {
+		dirs[""] = *root
 	}
-	base, e = filepath.Abs(base)
-	if e != nil {
-		log.Fatal(e)
+	l := &library{roots: mounts{}, listeners: map[chan string]bool{}}
+	for prefix, p := range dirs {
+		child, err := openLibrary(p, prefix, l, *keep)
+		if err != nil {
+			log.Fatal(err)
+		}
+		l.roots[prefix] = child
+		events := make(chan notify.EventInfo, 8192)
+		if err := notify.Watch(filepath.Join(child.base, "..."), events, changes...); err != nil {
+			log.Fatal(err)
+		}
+		defer notify.Stop(events)
+		child.initializing = true
+		child.scan()
+		child.initializing = false
+		go child.watch(child.base, events, *delay)
 	}
-	dir, e := os.OpenRoot(base)
-	if e != nil {
-		log.Fatal(e)
-	}
-	l := &library{root: dir, pages: map[string]*article{}, listeners: map[chan string]bool{}}
-	events := make(chan notify.EventInfo, 8192)
-	if e = notify.Watch(filepath.Join(base, "..."), events, changes...); e != nil {
-		log.Fatal(e)
-	}
-	defer notify.Stop(events)
-	l.scan()
-	go l.watch(base, events, *delay)
-	log.Printf("Serving %s on http://%s", base, *addr)
+	log.Printf("Serving %d libraries on http://%s", len(dirs), *addr)
 	log.Fatal((&http.Server{Addr: *addr, Handler: l, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 90 * time.Second}).ListenAndServe())
+}
+
+// Only serve real paths. In particular, aliases must not expose hidden .git data.
+func (l *library) safe(n string) bool {
+	for p := n; p != "."; p = path.Dir(p) {
+		st, err := l.root.Lstat(p)
+		if err != nil && !os.IsNotExist(err) || err == nil && st.Mode()&os.ModeSymlink != 0 {
+			return false
+		}
+	}
+	return true
 }

@@ -1,4 +1,4 @@
 interface:
   display_name: "HTML 技术报告"
-  short_description: "生成适合长时间阅读的离线 HTML 图文报告，按项目归档并原子更新"
+  short_description: "生成离线技术报告，归档 HTML 和 Markdown 并按文档库规则提交 Git"
   default_prompt: "请使用 $html-report 生成带有必要图示的 HTML 技术报告，并按项目归档。"

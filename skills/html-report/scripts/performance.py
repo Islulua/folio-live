@@ -107,9 +107,16 @@ def render(data, mode):
     kind = '优化过程记录' if log else 'Kernel 性能对比'
     flag = '示例数据 · 非实测　/　' if data.get('example') is not False else ''
     name = e(data['title'])
+    points = [dict(ID=r["id"], Parent=r.get("parent"), Time=r["time"],
+                   Check=r["check"], Change=r.get("change"), Decision=r.get("decision"))
+              for r in runs.values()]
+    fields = dict(project=data.get("project"), topic=data.get("topic") or data["title"],
+                  agent=data.get("agent"), status=data.get("status"), type=MODES[mode],
+                  tags=",".join(data.get("tags", [])), runs=json.dumps(points, ensure_ascii=False))
+    metadata = "".join(f'<meta name="folio:{k}" content="{e(v)}">' for k,v in fields.items() if v)
     return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{flag}{name} · {kind}</title><meta name="description" content="{flag}{summary}">
+{metadata}<title>{flag}{name} · {kind}</title><meta name="description" content="{flag}{summary}">
 <style>{css}</style></head><body><main><header><small>{flag}{kind}</small>
 <h1>{name}</h1><p>{e(data.get('goal')) if log else summary}</p></header>
 <h2 id="context">测试口径</h2><p>{e(data.get('context'))}</p><p>{e(data.get('method'))}</p>

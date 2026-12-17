@@ -1,6 +1,6 @@
 # Folio Live
 
-在 Linux 上写 HTML，在浏览器里读。把报告放入一个目录，Folio 就会收录标题、摘要与正文。按更新时间浏览、按目录过滤、输入多个词搜索，阅读时跟随文档更新。无需前端构建、外部字体、数据库或内容发布 API。
+在 Linux 上写 HTML 和 Markdown，在浏览器里读。把报告放入一个目录，Folio 就会收录标题、摘要与正文。按更新时间浏览、按目录过滤、输入多个词搜索，阅读时跟随文档更新。无需前端构建、外部字体、数据库或内容发布 API。
 
 ## 启动
 
@@ -26,7 +26,39 @@ cp skills/html-report/assets/example.html ~/html-docs/demo/welcome.html
       assets/diagram.svg
 ```
 
-每个 .html 或 .htm 都是独立文章。首层目录作为分类，隐藏路径和 assets 子树不收录。推荐 UTF-8、title、meta description 和带稳定 id 的标题。优先相对路径。将图片等资源先写好，再发布引用它们的文章。资源单独变化时请手动刷新。
+每个 .html、.htm、.md 或 .markdown 都是独立文章。首层目录作为分类，隐藏路径和 assets 子树不收录。推荐 UTF-8、title、meta description 和带稳定 id 的标题。优先相对路径。将图片等资源先写好，再发布引用它们的文章。资源单独变化时请手动刷新。
+
+## 离线使用与多目录
+
+从 Linux CI 下载 folio-live-offline-linux-amd64，先解开外层 ZIP，再解开 tar.gz，在解压目录执行 ./start.sh。默认显示示例，使用自己的目录可运行以下命令。
+
+```sh
+HTML_DOCS_ROOT="$HOME/html-docs" ./start.sh
+# 或使用多个命名文档库。指定 -mount 后忽略 -root
+./start.sh -mount notes="$HOME/notes/docs" -mount work="$HOME/work/docs" -history 20
+```
+
+请使用不重叠的专用文档目录。不要把缓存放到服务目录内。分开部署不同内容时建议使用不同端口，避免浏览器沿用同路径偏好。
+
+## 阅读与版本
+
+- 首页按文档库、目录、格式、项目、Agent、报告类型、标签、阶段、专题、更新时间组合筛选。Ctrl/Cmd + K 聚焦搜索。收藏、最近 300 篇的阅读位置和排版偏好按当前浏览器站点存储。更新筛选只显示上次访问之后修改的文章。
+- [Markdown 阅读器](reader/README.md) 使用暖纸色、炭灰和陶土橙，支持离线图表、公式、代码和源码切换。已有 HTML 保留原样。阅读页可收起文档列表，显示进度，选择实时刷新、阅读模式提示或始终跟随末尾。通过段落指纹短暂标记新内容，最多比较前 5000 个段落等元素。Linux 可提示直接写入，原子替换时仅看到完成事件。断线重连时会重新确认当前文档。
+- 历史来自服务自动保存的本地压缩快照，独立于 Git。不超过 2 MiB 的文章默认保留最近 20 个版本，可通过 -history N 调整，0 关闭。快照在系统用户缓存目录 folio-live 下，删除文档或禁用历史不会清空旧缓存。访问服务的读者也可查阅当前文档的历史。敏感内容建议关闭历史。高写入压力下快照队列满会记录告警并跳过，不作为备份。
+- 历史支持任选两版对比，Markdown 比较源码，HTML 比较文字内容，预览不执行旧脚本。两版文本合计超过 512 KiB 或 6000 行请使用 git diff。历史不读取 Git 记录。
+- [元数据示例](skills/html-report/references/metadata.md) 同时适用于 HTML 和 YAML Front Matter。性能专题按库、项目和专题取最新结构化报告显示各轮延迟、最优正确版本、累计加速和相对父版本变化。不同测试条件使用不同专题，汇总以报告内嵌数据为准。
+
+## 本地 Git 管理
+
+使用独立文档库按需开启。先确保本地已配置 Git 作者信息。以下命令仅用于新建库，已有库只需设置最后一行。
+
+```sh
+mkdir -p ~/html-docs
+git -C ~/html-docs init
+git -C ~/html-docs config --local folio.autocommit true
+```
+
+[发布规则](skills/html-report/references/git.md) 由 Agent 和发布脚本执行。仅开启后，脚本自动为本轮新增或更新的入口文件创建本地提交，保留无关暂存内容，不推送。服务始终不向 Git 写入。手动保存、未接入该脚本的 Agent 以及外部资源不会自动提交。要停用时设置 folio.autocommit false。
 
 ## 跳板机阅读
 

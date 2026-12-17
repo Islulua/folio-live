@@ -1,5 +1,5 @@
 {
-  "schema": 1, "example": true, "title": "融合归约 Kernel",
+  "schema": 1, "topic": "融合归约 · 示例", "project": "demo", "tags": ["FP16","归约"], "status": "draft", "example": true, "title": "融合归约 Kernel",
   "goal": "在精度校验通过的前提下，将中位延迟降至 90 μs 以内。",
   "context": "示意设备 A · FP16 · 4096 × 4096 · 单流",
   "method": "示意口径：预热 20 次，设备事件同步后统计 100 次的中位数。加载与计算可能重叠。以 FP32 参考输出校验，绝对误差上限 0.001。",

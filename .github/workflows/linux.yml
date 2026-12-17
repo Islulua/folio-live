@@ -12,8 +12,14 @@ jobs:
           go-version: '1.25.x'
       - run: go mod tidy
       - run: go test -race ./...
+      - run: python3 skills/html-report/scripts/test_publish.py
       - run: CGO_ENABLED=0 go build -trimpath -o folio-live .
+      - run: scripts/bundle.sh
       - uses: actions/upload-artifact@v4
         with:
           name: folio-live-linux-amd64
           path: folio-live
+      - uses: actions/upload-artifact@v4
+        with:
+          name: folio-live-offline-linux-amd64
+          path: folio-live-linux-amd64.tar.gz
