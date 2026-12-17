@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Markdown · Folio</title>
+<style>
+:root{color-scheme:light dark;--bg:#fffefa;--ink:#223138;--accent:#076452;--line:#dbe1de;--sub:#546664;--pane:#edf3ef;--key:#9a3b20;--lit:#18589e}
+@media(prefers-color-scheme:dark){:root{--bg:#141c21;--ink:#e4ebed;--accent:#82dfca;--line:#36474b;--sub:#adbec2;--pane:#1e2c33;--key:#ffb29a;--lit:#9acdfb}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.82 system-ui,sans-serif;overflow-wrap:anywhere}
+main{margin:auto;max-width:1110px;display:grid;grid-template-columns:220px minmax(0,760px);gap:clamp(30px,6vw,76px);padding:44px 24px 100px}
+aside{position:sticky;top:34px;max-height:86vh;overflow:auto;align-self:start;color:var(--sub);font-size:14px}
+summary,button{cursor:pointer}summary{font-weight:600;margin-bottom:12px}button{font:inherit;color:var(--accent);padding:6px 15px;border-radius:24px;border:1px solid var(--line);background:transparent;margin-bottom:24px}
+a{color:var(--accent);text-underline-offset:4px}nav a{display:block;text-decoration:none;padding:5px 10px;border-left:2px solid var(--line);color:var(--sub)}
+nav a:hover,nav a.active{color:var(--accent);border-color:currentColor}nav a.sub{padding-left:24px;font-size:13px}
+article{min-width:0}h1,h2,h3,h4{line-height:1.4;scroll-margin-top:28px}h1{font-size:clamp(28px,4vw,40px);margin:0 0 26px;letter-spacing:-.025em}
+h2{font-size:25px;margin:46px 0 18px;padding-top:22px;border-top:1px solid var(--line)}
+h3{margin:32px 0 10px;font-size:20px}p{margin:0 0 1.25em}li+li{margin-top:5px}blockquote{margin:24px 0;border-left:3px solid var(--accent);padding:6px 20px;color:var(--sub)}blockquote p:last-child{margin:0}
+pre,.wide,.diagram,.formula{overflow:auto;max-width:100%}pre,code{font: .9em/1.65 ui-monospace,monospace;background:var(--pane);border-radius:5px}
+pre{padding:18px;margin:24px 0;tab-size:4}code{padding:.13em .3em}pre code{font:inherit;padding:0}#source{margin:0;white-space:pre-wrap}
+img{max-width:100%;height:auto}table{border-collapse:collapse;font-size:15px;width:100%;font-variant-numeric:tabular-nums}td,th{padding:10px 14px;border-bottom:1px solid var(--line);min-width:90px}th{background:var(--pane);text-align:left}
+.wide,.diagram{margin:24px 0}.diagram{text-align:center}.diagram svg{min-width:300px}input{accent-color:var(--accent)}
+.hljs-keyword,.hljs-tag,.hljs-meta,.hljs-operator{color:var(--key)}.hljs-string,.hljs-title,.hljs-attr{color:var(--accent)}.hljs-comment{color:var(--sub);font-style:italic}.hljs-number,.hljs-type,.hljs-built_in,.hljs-literal{color:var(--lit)}
+.formula:has(math[display=block]){display:block;padding:16px 0}
+@media(max-width:900px){main{display:block;padding:20px;max-width:800px}aside{position:static;max-height:38vh;margin-bottom:24px;border-bottom:1px solid var(--line)}button{float:right;margin:0}summary{padding:5px 0}nav{clear:both}body{font-size:16px}}
+@media print{aside{display:none}main{display:block;padding:0}pre{white-space:pre-wrap}h2,h3{break-after:avoid}tr,.diagram{break-inside:avoid}}
+</style></head>
+<body>
+<main><aside><button type="button" id="toggle">查看源码</button><details><summary>本文目录</summary><nav></nav></details></aside>
+<article><div id="content"><!--BODY--></div><pre hidden id="source"><!--SOURCE--></pre></article></main>
+<script>
+(()=>{
+const $=s=>document.querySelector(s), content=$('#content'),source=$('#source')
+document.title=content.querySelector('h1')?.textContent||location.pathname.split('/').pop()
+let readingY=0
+$('#toggle').onclick=()=>{
+ if(source.hidden)readingY=scrollY
+ source.hidden=!source.hidden;content.hidden=!source.hidden
+ $('#toggle').textContent=source.hidden?'查看源码':'返回正文'
+ scrollTo(0,source.hidden?readingY:0)
+}
+const headings=[...content.querySelectorAll('h1,h2,h3')]
+const toc=$('details')
+toc.open=innerWidth>900
+if(!headings.length)$('summary').textContent='Markdown'
+for(const h of headings){
+ const slug=h.textContent.trim().toLowerCase().replace(/[^\p{L}\p{N}_\-\s]/gu,'').replace(/\s+/g,'-')||'heading'
+ let id=slug,i=0
+ while(document.getElementById(id))id=slug+'-'+(++i)
+ h.id=id
+ const a=document.createElement('a')
+ a.href='#'+encodeURIComponent(id);a.textContent=h.textContent
+ if(h.tagName==='H3')a.className='sub'
+ a.onclick=()=>{if(!source.hidden)$('#toggle').click();if(innerWidth<=900)toc.open=false}
+ $('nav').append(a)
+}
+const links=[...$('nav').children]
+const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){
+ links.forEach((a,i)=>a.classList.toggle('active',e.target===headings[i]))
+}},{rootMargin:'0px 0px -65% 0px'})
+headings.forEach(h=>observer.observe(h))
+for(const t of content.querySelectorAll('table')){
+ const d=document.createElement('div');d.className='wide';t.replaceWith(d);d.append(t)
+}
+const load=file=>new Promise((ok,fail)=>{
+ const s=document.createElement('script');s.src='/reader/'+file+'.js';s.onload=ok;s.onerror=fail;document.head.append(s)
+})
+const tasks=[]
+const blocks=content.querySelectorAll('pre code[class]:not(.language-mermaid)')
+if(blocks.length)tasks.push(load('highlight').then(()=>blocks.forEach(b=>hljs.highlightElement(b))))
+if(content.querySelector('.formula'))tasks.push(load('tex').then(()=>load('math')).then(()=>{
+ renderMathInElement(content,{output:'mathml',trust:false,throwOnError:false,maxExpand:500,maxSize:50,delimiters:[
+ {left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},
+ {left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}
+ ]})
+}))
+const diagrams=content.querySelectorAll('code.language-mermaid')
+if(diagrams.length)tasks.push(load('mermaid').then(async()=>{
+ mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:matchMedia('(prefers-color-scheme:dark)').matches?'dark':'neutral',flowchart:{htmlLabels:false},suppressErrorRendering:true})
+ let i=0
+ for(const block of diagrams){
+ try{
+ const {svg}=await mermaid.render('flow'+(++i),block.textContent)
+ const d=document.createElement('div');d.className='diagram';d.innerHTML=svg;block.parentNode.replaceWith(d)
+ }catch{block.parentNode.before('图形渲染失败，以下为 Mermaid 源码。')}
+ }
+}))
+window.folioReady=Promise.allSettled(tasks).then(()=>{
+ if(location.hash)document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView()
+})
+})()
+</script></body></html>

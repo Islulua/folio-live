@@ -15,6 +15,8 @@ small{color:#176353;font-weight:600}time{float:right;color:#687170;font-size:13p
 p{margin:4px 0;color:#526062;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 nav{height:50px;padding:0 16px;font-size:14px;border-bottom:1px solid #ddd}nav b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}nav a{flex:none;color:#166452}iframe{border:0;display:block;width:100%;height:calc(100dvh - 50px);background:white}
 [hidden]{display:none}
+@media(prefers-color-scheme:dark){body{background:#141c21;color:#e4ebed;color-scheme:dark}p,time,.line,#status{color:#adbec2}.logo,small,nav a,#status.on,a:hover h2{color:#82dfca}article,header,.line,nav,input,select{border-color:#36474b}}
+nav b{min-width:0}
 </style>
 <main><header><span class="logo">Folio.</span><span id="status">连接中</span></header>
 <h1>我的文档</h1>
@@ -32,7 +34,7 @@ function more(){
   const a=document.createElement('a')
   a.href='#'+encodeURIComponent(d.Path)
   a.innerHTML='<article><time></time><small></small><h2></h2><p></p></article>'
-  a.querySelector('small').textContent=category(d)
+  a.querySelector('small').textContent=category(d)+' · '+(/[.](md|markdown)$/i.test(d.Path)?'Markdown':'HTML')
   a.querySelector('time').textContent=new Date(d.Modified).toLocaleString('zh-CN',{hour12:false})
   a.querySelector('h2').textContent=d.Title
   a.querySelector('p').textContent=d.Summary||d.Path
@@ -64,16 +66,21 @@ async function load(){
 query.oninput=()=>{clearTimeout(timer);timer=setTimeout(load,90)}
 folder.onchange=render
 function route(){
- try{current=decodeURIComponent(location.hash.slice(1))}catch{current=''}
+ const [name,fragment='']=location.hash.slice(1).split('#'); try{current=decodeURIComponent(name)}catch{current=''}
  $('main').hidden=!!current;$('#reader').hidden=!current
  position={}
  if(current){
   $('nav b').textContent=all.find(d=>d.Path===current)?.Title||current
-  $('#raw').href=frame.src=url(current)
+  $('#raw').href=frame.src=url(current)+(fragment?'#'+fragment:'')
  }else{frame.removeAttribute('src');load()}
 }
 addEventListener('hashchange',route)
-addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data?.folio)position=e.data})
+addEventListener('message',e=>{if(e.source!==frame.contentWindow)return
+ const name=e.data?.folioLink
+ if(typeof name==='string'&&name.split('/').every(p=>p&&!p.startsWith('.'))&&/[.](html?|md|markdown)$/i.test(name)){
+  location.hash=encodeURIComponent(name)+(typeof e.data.fragment==='string'&&e.data.fragment.startsWith('#')?e.data.fragment:'')
+ }
+ if(e.data?.folio)position=e.data})
 frame.onload=()=>{if(current&&position.folio)frame.contentWindow.postMessage({...position,restore:true},'*')}
 route()
 const events=new EventSource('/events')

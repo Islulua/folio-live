@@ -55,7 +55,7 @@ func allowed(name string) bool {
 
 func report(name string) bool {
 	ext := strings.ToLower(path.Ext(name))
-	return allowed(name) && (ext == ".html" || ext == ".htm") && !strings.Contains("/"+name, "/assets/")
+	return allowed(name) && (ext == ".html" || ext == ".htm" || markdown(name)) && !strings.Contains("/"+name, "/assets/")
 }
 
 func parse(name string, f io.Reader, mod time.Time) *article {
@@ -127,7 +127,15 @@ func (l *library) refresh(name string) {
 		if e != nil || !info.Mode().IsRegular() {
 			return
 		}
-		next = parse(name, f, info.ModTime())
+		if markdown(name) {
+			data, err := io.ReadAll(f)
+			if err != nil {
+				return
+			}
+			next = describe(name, data, info.ModTime())
+		} else {
+			next = parse(name, f, info.ModTime())
+		}
 	} else if !os.IsNotExist(e) {
 		return
 	}
@@ -287,6 +295,10 @@ func (l *library) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Read only", 405)
 		return
 	}
+	if strings.HasPrefix(r.URL.Path, "/reader/") {
+		libraryAsset(w, r)
+		return
+	}
 	switch r.URL.Path {
 	case "/":
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -333,7 +345,20 @@ func (l *library) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		defer f.Close()
 		w.Header().Set("Content-Security-Policy", "sandbox allow-scripts")
-		if report(n) {
+		if markdown(n) {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Header().Set("Content-Security-Policy", "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src data:")
+			if r.Method == "GET" {
+				data, err := io.ReadAll(f)
+				if err != nil {
+					http.Error(w, "Unable to read", 500)
+					return
+				}
+				if err = renderMarkdown(w, data); err != nil {
+					log.Print(err)
+				}
+			}
+		} else if report(n) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			if r.Method == "GET" {
 				io.Copy(w, f)
