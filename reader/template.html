@@ -3,12 +3,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Markdown · Folio</title>
 <style>
-:root{color-scheme:light dark;--bg:#fffefa;--ink:#223138;--accent:#076452;--line:#dbe1de;--sub:#546664;--pane:#edf3ef;--key:#9a3b20;--lit:#18589e}
-@media(prefers-color-scheme:dark){:root{--bg:#141c21;--ink:#e4ebed;--accent:#82dfca;--line:#36474b;--sub:#adbec2;--pane:#1e2c33;--key:#ffb29a;--lit:#9acdfb}}
+:root{color-scheme:light dark;--bg:#faf9f5;--ink:#302f2c;--accent:#994324;--line:#ddd9cf;--sub:#68645b;--pane:#f0eee6;--key:#a34225;--lit:#345d75}
+@media(prefers-color-scheme:dark){:root{--bg:#22211f;--ink:#ece9df;--accent:#f69d76;--line:#47453f;--sub:#bcb7ab;--pane:#302f2b;--key:#ffab80;--lit:#94c5da}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.82 system-ui,sans-serif;overflow-wrap:anywhere}
-main{margin:auto;max-width:1110px;display:grid;grid-template-columns:220px minmax(0,760px);gap:clamp(30px,6vw,76px);padding:44px 24px 100px}
-aside{position:sticky;top:34px;max-height:86vh;overflow:auto;align-self:start;color:var(--sub);font-size:14px}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--size,17px)/var(--leading,1.82) system-ui,sans-serif;overflow-wrap:anywhere}
+main{margin:auto;max-width:calc(var(--width,760px) + 344px);display:grid;grid-template-columns:220px minmax(0,var(--width,760px));gap:clamp(30px,6vw,76px);padding:34px 24px 100px}
+aside{position:sticky;top:70px;max-height:calc(100dvh - 100px);overflow:auto;align-self:start;color:var(--sub);font-size:14px}
 summary,button{cursor:pointer}summary{font-weight:600;margin-bottom:12px}button{font:inherit;color:var(--accent);padding:6px 15px;border-radius:24px;border:1px solid var(--line);background:transparent;margin-bottom:24px}
 a{color:var(--accent);text-underline-offset:4px}nav a{display:block;text-decoration:none;padding:5px 10px;border-left:2px solid var(--line);color:var(--sub)}
 nav a:hover,nav a.active{color:var(--accent);border-color:currentColor}nav a.sub{padding-left:24px;font-size:13px}
@@ -21,11 +21,49 @@ img{max-width:100%;height:auto}table{border-collapse:collapse;font-size:15px;wid
 .wide,.diagram{margin:24px 0}.diagram{text-align:center}.diagram svg{min-width:300px}input{accent-color:var(--accent)}
 .hljs-keyword,.hljs-tag,.hljs-meta,.hljs-operator{color:var(--key)}.hljs-string,.hljs-title,.hljs-attr{color:var(--accent)}.hljs-comment{color:var(--sub);font-style:italic}.hljs-number,.hljs-type,.hljs-built_in,.hljs-literal{color:var(--lit)}
 .formula:has(math[display=block]){display:block;padding:16px 0}
-@media(max-width:900px){main{display:block;padding:20px;max-width:800px}aside{position:static;max-height:38vh;margin-bottom:24px;border-bottom:1px solid var(--line)}button{float:right;margin:0}summary{padding:5px 0}nav{clear:both}body{font-size:16px}}
-@media print{aside{display:none}main{display:block;padding:0}pre{white-space:pre-wrap}h2,h3{break-after:avoid}tr,.diagram{break-inside:avoid}}
+@media(max-width:900px){main{display:block;padding:20px;max-width:800px}aside{position:static;max-height:38vh;margin-bottom:24px;border-bottom:1px solid var(--line)}summary{padding:5px 0}nav{clear:both}}
+h1,h2{font-family:Georgia,"Songti SC","Noto Serif CJK SC",serif;letter-spacing:.01em}
+h1{font-size:clamp(28px,2.2em,46px)}h2{font-size:1.5em}h3{font-size:1.18em}
+button{font:500 13px/1.4 system-ui;color:var(--ink);padding:6px 11px;margin:0;border-radius:7px}
+button:hover,button[aria-pressed=true]{background:var(--pane);color:var(--accent)}
+header{display:flex;gap:8px;justify-content:end;align-items:center;position:sticky;top:0;background:var(--bg);z-index:5;padding:10px 4vw;border-bottom:1px solid var(--line)}
+header span{margin-right:auto;color:var(--accent);font:600 13px ui-monospace,monospace}
+#options{position:absolute;right:4vw;top:54px;padding:18px 22px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 35px #251d1218}
+label{display:flex;gap:10px;font-size:14px;justify-content:space-between;margin-bottom:14px}
+output{min-width:40px;text-align:right;font-variant-numeric:tabular-nums}
+.focus main{display:block;max-width:calc(var(--width,760px) + 48px)}
+.focus aside,.focus header>*:not(#focus){display:none}
+.focus header{border:none;background:transparent;padding:0;height:0}
+.focus #focus{position:fixed;top:8px;right:10px;background:var(--bg);opacity:.55}
+.focus #focus:hover,.focus #focus:focus{opacity:1}
+h1,h2,h3{scroll-margin-top:76px}
+.box{margin:24px 0;background:var(--pane);border-radius:9px;overflow:hidden;border:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--sub);font:12px ui-monospace,monospace;padding:6px 10px 6px 16px;border-bottom:1px solid var(--line)}
+.bar button{border:none;color:var(--accent)}.box pre,.box .wide{margin:0}.box .wide{background:var(--bg)}
+pre,code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+pre{font-size:.86em}.diagram,img{cursor:zoom-in}
+dialog{margin:0;padding:0;border:none;width:100%;height:100%;max-width:none;max-height:none;color:var(--ink);background:var(--bg)}
+dialog>div:first-child{padding:12px 20px;display:flex;justify-content:end;gap:10px;border-bottom:1px solid var(--line)}
+#stage{overflow:auto;height:calc(100dvh - 62px);padding:16px}
+#stage img,#stage svg{display:block;margin:auto;max-width:none!important;width:var(--zoom,100%)!important;height:auto;cursor:default}
+#stage table{width:var(--zoom,100%);font-size:1em}#stage th{position:sticky;top:-16px}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:540px){header{gap:5px;justify-content:space-between}header span{display:none}header button{font-size:12px}#options{max-width:95vw}}
+@media print{aside,header,.bar,dialog{display:none}main{display:block;padding:0}pre{white-space:pre-wrap}h2,h3{break-after:avoid}tr,.diagram{break-inside:avoid}}
 </style></head>
 <body>
-<main><aside><button type="button" id="toggle">查看源码</button><details><summary>本文目录</summary><nav></nav></details></aside>
+<header><span>Markdown</span>
+<button id="toggle">查看源码</button>
+<button id="settings" aria-controls="options" aria-expanded="false">排版 Aa</button>
+<button id="focus" aria-pressed="false">沉浸阅读</button>
+<div id="options" hidden>
+<label>字号<input id="size" type="range" min="14" max="24" value="17"><output></output></label>
+<label>行高<input id="leading" type="range" min="1.4" max="2.2" step="0.05" value="1.8"><output></output></label>
+<label>栏宽<input id="width" type="range" min="560" max="1040" step="20" value="760"><output></output></label>
+<button id="reset">恢复默认</button>
+</div></header>
+<dialog aria-label="放大查看"><div><button id="less">缩小</button><button id="more">放大</button><button id="close">关闭</button></div><div id="stage"></div></dialog>
+<main><aside><details><summary>本文目录</summary><nav></nav></details></aside>
 <article><div id="content"><!--BODY--></div><pre hidden id="source"><!--SOURCE--></pre></article></main>
 <script>
 (()=>{
@@ -54,13 +92,98 @@ for(const h of headings){
  $('nav').append(a)
 }
 const links=[...$('nav').children]
-const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){
- links.forEach((a,i)=>a.classList.toggle('active',e.target===headings[i]))
-}},{rootMargin:'0px 0px -65% 0px'})
-headings.forEach(h=>observer.observe(h))
+let active=-1,queued=false
+function track(){
+ queued=false
+ if(!headings.length||!source.hidden)return
+ let lo=0,hi=headings.length
+ while(lo<hi){
+  const m=(lo+hi)>>1
+  if(headings[m].getBoundingClientRect().top<=100)lo=m+1
+  else hi=m
+ }
+ const idx=scrollY>0&&scrollY+innerHeight>=document.documentElement.scrollHeight-1?links.length-1:Math.max(0,lo-1)
+ if(idx===active)return
+ links[active]?.classList.remove('active')
+ links[idx].classList.add('active')
+ active=idx
+ if(toc.open){
+  const box=$('aside'),rect=links[idx].getBoundingClientRect(),bounds=box.getBoundingClientRect()
+  if(rect.top<bounds.top||rect.bottom>bounds.bottom)box.scrollTop+=rect.top-bounds.top-box.clientHeight/3
+ }
+}
+function queue(){if(!queued){queued=true;requestAnimationFrame(track)}}
+addEventListener('scroll',queue,{passive:true})
+new ResizeObserver(queue).observe(content)
+const defaults={size:17,leading:1.8,width:760,focus:false}
+let prefs={...defaults}
+function apply(values,notify=true){
+ for(const k of ['size','leading','width']){
+  const input=$('#'+k)
+  if(Number.isFinite(values[k]))input.value=values[k]
+  prefs[k]=input.valueAsNumber
+  input.nextElementSibling.value=input.value
+  document.documentElement.style.setProperty('--'+k,input.value+(k==='leading'?'':'px'))
+ }
+ if(typeof values.focus==='boolean')prefs.focus=values.focus
+ document.body.classList.toggle('focus',prefs.focus)
+ $('#focus').textContent=prefs.focus?'退出沉浸':'沉浸阅读'
+ $('#focus').setAttribute('aria-pressed',prefs.focus)
+ if(notify&&parent!==window)parent.postMessage({folioPrefs:prefs},'*')
+ queue()
+}
+apply(defaults,false)
+addEventListener('message',e=>{if(e.source===parent&&e.data?.folioPrefs)apply(e.data.folioPrefs,false)})
+for(const el of document.querySelectorAll('#options input'))el.oninput=()=>apply({[el.id]:el.valueAsNumber})
+function panel(open){$('#options').hidden=!open;$('#settings').setAttribute('aria-expanded',open)}
+$('#settings').onclick=()=>panel($('#options').hidden)
+$('#reset').onclick=()=>apply(defaults)
+$('#focus').onclick=()=>{panel(false);apply({focus:!prefs.focus})}
+document.addEventListener('click',e=>{if(!e.target.closest('#settings,#options'))panel(false)})
+const modal=$('dialog'),stage=$('#stage')
+let scale=100
+function zoom(n){scale=Math.max(50,Math.min(n,400));stage.style.setProperty('--zoom',scale+'%')}
+$('#less').onclick=()=>zoom(scale-25)
+$('#more').onclick=()=>zoom(scale+25)
+$('#close').onclick=()=>modal.close()
+modal.onclose=()=>stage.replaceChildren()
+function inspect(el){zoom(100);stage.replaceChildren(el.cloneNode(true));modal.showModal();stage.scrollTop=stage.scrollLeft=0}
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||modal.open)return
+ if(!$('#options').hidden)panel(false)
+ else if(prefs.focus)apply({focus:false})
+})
+function box(el,label,action,fn){
+ const d=document.createElement('div'),bar=document.createElement('div'),button=document.createElement('button')
+ d.className='box';bar.className='bar';bar.textContent=label;button.textContent=action
+ button.onclick=()=>fn(button)
+ bar.append(button);el.replaceWith(d);d.append(bar,el)
+}
 for(const t of content.querySelectorAll('table')){
  const d=document.createElement('div');d.className='wide';t.replaceWith(d);d.append(t)
+ box(d,'表格','全屏查看',()=>inspect(t))
 }
+for(const pre of content.querySelectorAll('pre')){
+ const code=pre.querySelector('code')
+ if(!code||code.classList.contains('language-mermaid'))continue
+ box(pre,code.className.replace('language-','')||'code','复制代码',async button=>{
+   const sel=getSelection(),range=document.createRange()
+   range.selectNodeContents(code);sel.removeAllRanges();sel.addRange(range)
+   let ok=false
+   try{ok=document.execCommand('copy')}catch{}
+   if(!ok)try{await navigator.clipboard.writeText(code.textContent);ok=true}catch{}
+   if(ok)sel.removeAllRanges()
+   button.textContent=ok?'已复制':'已选中，请手动复制'
+   setTimeout(()=>button.textContent='复制代码',2200)
+ })
+}
+function zoomable(target){
+ if(target.closest('a'))return
+ target.tabIndex=0;target.setAttribute('role','button');target.setAttribute('aria-label','放大查看 '+(target.alt||'图示'))
+ target.onclick=()=>inspect(target.querySelector('svg')||target)
+ target.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();target.click()}}
+}
+content.querySelectorAll('img').forEach(zoomable)
 const load=file=>new Promise((ok,fail)=>{
  const s=document.createElement('script');s.src='/reader/'+file+'.js';s.onload=ok;s.onerror=fail;document.head.append(s)
 })
@@ -80,7 +203,7 @@ if(diagrams.length)tasks.push(load('mermaid').then(async()=>{
  for(const block of diagrams){
  try{
  const {svg}=await mermaid.render('flow'+(++i),block.textContent)
- const d=document.createElement('div');d.className='diagram';d.innerHTML=svg;block.parentNode.replaceWith(d)
+ const d=document.createElement('div');d.className='diagram';d.innerHTML=svg;block.parentNode.replaceWith(d);zoomable(d)
  }catch{block.parentNode.before('图形渲染失败，以下为 Mermaid 源码。')}
  }
 }))
