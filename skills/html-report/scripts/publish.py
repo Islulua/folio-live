@@ -59,7 +59,7 @@ def main():
     cli.add_argument('source', type=Path)
     cli.add_argument('project')
     cli.add_argument('slug')
-    cli.add_argument('--root', type=Path, default=os.getenv('HTML_DOCS_ROOT') or '~/html-docs')
+    cli.add_argument('--root', type=Path, default=os.getenv('HTML_DOCS_ROOT'))
     cli.add_argument('--expect', help='SHA-256 of existing index.html before editing')
     cli.add_argument('--message', help='Brief description without prefix')
     args = cli.parse_args()
@@ -73,6 +73,9 @@ def main():
     if not md and not all(re.search(pattern,text,re.I) for pattern in
                (r'<title\b[^>]*>\s*[^<\s]',r'<h1\b',r'</html>\s*$')):
         cli.error('Expected a complete UTF-8 HTML report with title and h1')
+    if not args.root:
+        config = Path.home() / '.config/folio-live/root'
+        args.root = Path(config.read_text().rstrip('\n') if config.is_file() else '~/html-docs')
     folder = args.root.expanduser().resolve()
     root = folder
     for part in (args.project, args.slug):

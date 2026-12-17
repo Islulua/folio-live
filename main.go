@@ -440,7 +440,13 @@ func (l *library) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-	root := flag.String("root", os.Getenv("HTML_DOCS_ROOT"), "document directory")
+	if len(os.Args) > 1 && !strings.HasPrefix(os.Args[1], "-") {
+		if err := setup(os.Args[1:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	root := flag.String("root", defaultDocs(), "document directory")
 	addr := flag.String("listen", "127.0.0.1:8080", "address:port")
 	delay := flag.Duration("debounce", 60*time.Millisecond, "30ms to 100ms")
 	keep := flag.Int("history", 20, "snapshots per document, 0 disables")

@@ -2,7 +2,30 @@
 
 在 Linux 上写 HTML 和 Markdown，在浏览器里读。把报告放入一个目录，Folio 就会收录标题、摘要与正文。按更新时间浏览、按目录过滤、输入多个词搜索，阅读时跟随文档更新。无需前端构建、外部字体、数据库或内容发布 API。
 
-## 启动
+## Linux 一键安装
+
+在运行 Agent 的 Linux 账户下解压离线包，进入 folio-live 目录。技能已经嵌入二进制，安装无需联网或 sudo。
+
+```sh
+./folio-live init
+./folio-live doctor
+```
+
+确认计划后，默认创建 ~/html-docs，初始化 Git，开启发布脚本的本地自动提交，接入 Claude Code 和 Codex，并启用监听 127.0.0.1:8080 的 systemd 用户服务。已有独立 Git 库会开启同一配置。请先配置 Git 作者和邮箱。服务只读文档，使用 SSH 转发访问。安装后重新打开 Agent 会话。
+
+| 场景 | 命令 |
+|---|---|
+| 只预览计划 | `./folio-live init --dry-run` |
+| 无交互安装到自定义目录和端口 | `./folio-live init --yes --root "$HOME/reports" --port 8088` |
+| 无 systemd 或不使用 Git | `./folio-live init --service=false --git=false`，然后运行 `./folio-live` |
+| 只安装 Claude Code 技能，跳过全局指引 | `./folio-live skill install --agents claude --instructions=false` |
+| 检查单个 Agent | `./folio-live skill status --agents codex` |
+| 使用新二进制更新技能 | `./folio-live skill update` |
+| 跳过所有 Agent 集成 | `./folio-live init --agents none` |
+
+重复执行 init 可以更新服务和技能，使用自定义端口时请再次指定端口。关闭选项只跳过对应步骤，不卸载已有配置。部分步骤失败时已完成的步骤保留。doctor 检查时可传入相同的 --agents 和 --instructions。文档目录保存在 ~/.config/folio-live/root，命令行 -root 优先，其次是 HTML_DOCS_ROOT。离线包 start.sh 用于单独预览样例。
+
+## 手动启动
 
 需要 Go 1.25+ 编译，运行只需一个二进制文件。Linux x86-64 也可以在 GitHub Actions 成功的 Linux 构建中下载产物，解压并赋予可执行权限。
 
@@ -92,12 +115,13 @@ systemctl --user status folio-live
 
 ## Agent 配套技能
 
-将 [html-report](skills/html-report/SKILL.md) 复制到 Agent 的技能目录。已有同名技能时先比较内容。以 Codex 为例：
+运行 `./folio-live skill install` 即可独立安装 [html-report](skills/html-report/SKILL.md)。Claude Code 的 ~/.claude/skills/html-report 与 Codex 的 ~/.agents/skills/html-report 链接到 ~/.local/share/folio-live/skills 下同一个版本。默认在 ~/.claude/CLAUDE.md 和 ~/.codex/AGENTS.md 追加一次使用指引。自动选择技能取决于 Agent 对需求的判断。
+
+同名技能、旧版 ~/.codex/skills/html-report、手改过的受管技能及已有手动服务均会保留并提示冲突。请对比并备份后自行迁移。手动安装服务与一键安装二选一。
 
 ```sh
-mkdir -p ~/.codex/skills
-test -e ~/.codex/skills/html-report || cp -R skills/html-report ~/.codex/skills/
-python3 skills/html-report/scripts/publish.py skills/html-report/assets/example.html demo live-preview
+skill="$HOME/.agents/skills/html-report"
+python3 "$skill/scripts/publish.py" "$skill/assets/example.html" demo live-preview
 ```
 
 可以对 Agent 说「使用 $html-report 给我写一篇带时序图的缓存失效分析，归档到 systems/cache-invalidation」。发布脚本依赖 Python 3，支持原子替换和基于旧 SHA-256 的冲突检查。服务本身不需要 Python。
