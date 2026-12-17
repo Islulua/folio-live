@@ -22,7 +22,7 @@ func TestLibrary(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
-	write("one.html", "<title>中文</title><meta name=description content=hello><script>noise</script><p>test</p>")
+	write("one.html", "<title>中文</title><svg><title>diagram</title></svg><meta name=description content=hello><script>noise</script><p>test</p>")
 	write(".draft.html", "secret")
 	write("asset.css", "body{}")
 	l := &library{root: root, pages: map[string]*article{}, listeners: map[chan string]bool{}}

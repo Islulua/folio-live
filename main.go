@@ -52,10 +52,12 @@ func allowed(name string) bool {
 	}
 	return true
 }
+
 func report(name string) bool {
 	ext := strings.ToLower(path.Ext(name))
 	return allowed(name) && (ext == ".html" || ext == ".htm") && !strings.Contains("/"+name, "/assets/")
 }
+
 func parse(name string, f io.Reader, mod time.Time) *article {
 	a := &article{Path: name, Modified: mod.UnixMilli()}
 	hash := sha256.New()
@@ -95,7 +97,7 @@ func parse(name string, f io.Reader, mod time.Time) *article {
 				continue
 			}
 			s := strings.TrimSpace(string(z.Text()))
-			if tag == "title" {
+			if tag == "title" && a.Title == "" {
 				a.Title = s
 			}
 			if s != "" {
@@ -112,6 +114,7 @@ func parse(name string, f io.Reader, mod time.Time) *article {
 	a.text = strings.ToLower(name + " " + a.Summary + " " + text.String())
 	return a
 }
+
 func (l *library) refresh(name string) {
 	if !report(name) {
 		return
@@ -151,14 +154,19 @@ func (l *library) refresh(name string) {
 		}
 	}
 }
-func (l *library) scan() {
+
+func (l *library) scan() { l.subtree(".") }
+
+func (l *library) subtree(prefix string) {
 	stale := map[string]bool{}
 	l.RLock()
 	for k := range l.pages {
-		stale[k] = true
+		if prefix == "." || strings.HasPrefix(k, prefix+"/") {
+			stale[k] = true
+		}
 	}
 	l.RUnlock()
-	fs.WalkDir(l.root.FS(), ".", func(n string, d fs.DirEntry, e error) error {
+	fs.WalkDir(l.root.FS(), prefix, func(n string, d fs.DirEntry, e error) error {
 		if e != nil {
 			log.Print(e)
 			return nil
@@ -176,8 +184,10 @@ func (l *library) scan() {
 		l.refresh(k)
 	}
 }
+
 func (l *library) watch(base string, events chan notify.EventInfo, delay time.Duration) {
 	due := map[string]time.Time{}
+	limit := map[string]time.Time{}
 	timer := time.NewTimer(time.Hour)
 	for {
 		select {
@@ -205,17 +215,25 @@ func (l *library) watch(base string, events chan notify.EventInfo, delay time.Du
 						continue
 					}
 				}
-				n = "*"
+				n += "/"
 			} else if ignoreCreate(e) {
 				continue
 			}
-			due[n] = time.Now().Add(delay)
+			now := time.Now()
+			if _, ok := limit[n]; !ok {
+				limit[n] = now.Add(300 * time.Millisecond)
+			}
+			due[n] = now.Add(delay)
+			if due[n].After(limit[n]) {
+				due[n] = limit[n]
+			}
 		case now := <-timer.C:
 			for n, t := range due {
 				if !t.After(now) {
 					delete(due, n)
-					if n == "*" {
-						l.scan()
+					delete(limit, n)
+					if strings.HasSuffix(n, "/") {
+						l.subtree(strings.TrimSuffix(n, "/"))
 					} else {
 						l.refresh(n)
 					}
@@ -233,6 +251,7 @@ func (l *library) watch(base string, events chan notify.EventInfo, delay time.Du
 		}
 	}
 }
+
 func (l *library) events(w http.ResponseWriter, r *http.Request) {
 	c := make(chan string, 32)
 	l.Lock()
@@ -259,6 +278,7 @@ func (l *library) events(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 }
+
 func (l *library) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -324,6 +344,7 @@ func (l *library) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 }
+
 func main() {
 	root := flag.String("root", os.Getenv("HTML_DOCS_ROOT"), "document directory")
 	addr := flag.String("listen", "127.0.0.1:8080", "address:port")
