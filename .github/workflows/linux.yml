@@ -1,0 +1,19 @@
+name: Linux
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+      - run: go mod tidy
+      - run: go test -race ./...
+      - run: CGO_ENABLED=0 go build -trimpath -o folio-live .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: folio-live-linux-amd64
+          path: folio-live
